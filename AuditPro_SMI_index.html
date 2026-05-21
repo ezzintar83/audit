@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuditPro SMI — Auditeur Multi-Normes ISO</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --blue: #185FA5; --blue-light: #E6F1FB; --blue-dark: #0C447C; --blue-mid: #378ADD;
+  --green: #3B6D11; --green-light: #EAF3DE; --green-mid: #639922;
+  --amber: #854F0B; --amber-light: #FAEEDA; --amber-mid: #EF9F27;
+  --red: #A32D2D; --red-light: #FCEBEB; --red-mid: #E24B4A;
+  --purple: #534AB7; --purple-light: #EEEDFE;
+  --bg: #F8F7F4; --bg2: #FFFFFF; --bg3: #F1EFE8;
+  --border: rgba(0,0,0,0.1); --border2: rgba(0,0,0,0.18);
+  --text: #1A1A18; --text2: #5F5E5A; --text3: #888780;
+  --radius: 10px; --radius-lg: 14px;
+  --font: 'DM Sans', sans-serif; --mono: 'DM Mono', monospace;
+  --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 12px rgba(0,0,0,0.08);
+}
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; font-family: var(--font); background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.5; }
+button { font-family: var(--font); cursor: pointer; }
+input, select, textarea { font-family: var(--font); }
+
+/* ── LAYOUT ── */
+.app { display: grid; grid-template-columns: 230px 1fr; height: 100vh; overflow: hidden; }
+.sidebar { background: var(--bg2); border-right: 0.5px solid var(--border); display: flex; flex-direction: column; overflow: hidden; }
+.main { display: flex; flex-direction: column; overflow: hidden; background: var(--bg); }
+
+/* ── SIDEBAR ── */
+.sb-logo { padding: 20px 18px 16px; border-bottom: 0.5px solid var(--border); }
+.sb-logo-row { display: flex; align-items: center; gap: 10px; }
+.sb-icon { width: 34px; height: 34px; background: var(--blue); border-radius: 9px; display: flex; align-items: center; justify-content: center; }
+.sb-icon i { color: #fff; font-size: 17px; }
+.sb-name { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -0.3px; }
+.sb-sub { font-size: 10px; color: var(--text3); margin-top: 1px; letter-spacing: 0.5px; text-transform: uppercase; }
+.sb-org { margin-top: 12px; background: var(--bg); border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; gap: 8px; border: 0.5px solid var(--border); }
+.sb-avatar { width: 26px; height: 26px; border-radius: 6px; background: var(--blue-light); display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600; color: var(--blue); flex-shrink: 0; }
+.sb-org-name { font-size: 11px; font-weight: 500; color: var(--text); }
+.sb-org-sector { font-size: 10px; color: var(--text3); }
+
+.sb-section { padding: 12px 14px 4px; font-size: 10px; color: var(--text3); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 500; }
+.nav-item { display: flex; align-items: center; gap: 9px; padding: 8px 12px; margin: 1px 6px; border-radius: 8px; cursor: pointer; font-size: 12px; color: var(--text2); border: none; background: none; width: calc(100% - 12px); text-align: left; transition: all 0.12s; }
+.nav-item:hover { background: var(--bg); color: var(--text); }
+.nav-item.active { background: var(--blue-light); color: var(--blue); font-weight: 500; }
+.nav-item i { font-size: 15px; width: 16px; flex-shrink: 0; }
+.nav-badge { margin-left: auto; font-size: 10px; font-weight: 600; color: var(--blue); background: var(--blue-light); padding: 1px 6px; border-radius: 8px; }
+
+.norm-toggles { padding: 6px 10px; }
+.norm-chip { display: flex; align-items: center; gap: 7px; padding: 6px 8px; border-radius: 7px; cursor: pointer; font-size: 11px; font-weight: 500; margin-bottom: 2px; border: 1.5px solid transparent; transition: all 0.12s; }
+.norm-chip.on { border-color: currentColor; }
+.norm-chip.off { opacity: 0.4; }
+.norm-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
+
+.sb-footer { margin-top: auto; border-top: 0.5px solid var(--border); padding: 12px 14px; }
+.prog-label { display: flex; justify-content: space-between; font-size: 10px; color: var(--text3); margin-bottom: 5px; }
+.prog-track { height: 4px; background: var(--bg); border-radius: 2px; overflow: hidden; border: 0.5px solid var(--border); }
+.prog-fill { height: 100%; background: var(--blue); border-radius: 2px; transition: width 0.4s ease; }
+.sb-stats { margin-top: 8px; }
+.sb-stat { display: flex; justify-content: space-between; font-size: 10px; padding: 2px 0; color: var(--text3); }
+.sb-stat span:last-child { font-weight: 500; color: var(--text); }
+
+/* ── TOPBAR ── */
+.topbar { display: flex; align-items: center; justify-content: space-between; padding: 13px 22px; background: var(--bg2); border-bottom: 0.5px solid var(--border); gap: 12px; }
+.breadcrumb { font-size: 12px; color: var(--text3); }
+.breadcrumb b { color: var(--text); font-weight: 500; }
+.top-actions { display: flex; gap: 6px; align-items: center; }
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 13px; border-radius: 8px; font-size: 12px; font-weight: 500; cursor: pointer; border: 0.5px solid var(--border2); background: var(--bg2); color: var(--text); transition: all 0.12s; }
+.btn:hover { background: var(--bg3); }
+.btn-primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+.btn-primary:hover { background: var(--blue-dark); }
+.btn-sm { padding: 5px 10px; font-size: 11px; }
+.btn-ghost { border-color: transparent; background: transparent; }
+
+/* ── CONTENT ── */
+.content { flex: 1; overflow-y: auto; padding: 24px; }
+.screen { display: none; }
+.screen.active { display: block; }
+.page-title { font-size: 20px; font-weight: 600; letter-spacing: -0.4px; color: var(--text); margin-bottom: 3px; }
+.page-sub { font-size: 12px; color: var(--text3); margin-bottom: 22px; }
+
+/* ── FORM ── */
+.card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px 20px; margin-bottom: 14px; box-shadow: var(--shadow); }
+.card-title { font-size: 12px; font-weight: 600; color: var(--text); margin-bottom: 12px; display: flex; align-items: center; gap: 6px; }
+.card-title i { font-size: 14px; color: var(--text3); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 10px; }
+.field-label { font-size: 10px; font-weight: 600; color: var(--text3); display: block; margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+input, select, textarea { width: 100%; padding: 8px 10px; border: 0.5px solid var(--border2); border-radius: 8px; font-size: 12px; background: var(--bg2); color: var(--text); outline: none; transition: border-color 0.12s; }
+input:focus, select:focus, textarea:focus { border-color: var(--blue); box-shadow: 0 0 0 3px rgba(24,95,165,0.08); }
+textarea { resize: vertical; min-height: 60px; }
+select { cursor: pointer; }
+
+/* ── NORM PICKER ── */
+.norm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+.np-card { border: 1.5px solid var(--border); border-radius: var(--radius); padding: 12px; cursor: pointer; transition: all 0.14s; background: var(--bg2); }
+.np-card.active { border-color: currentColor; }
+.np-head { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; }
+.np-code { font-size: 12px; font-weight: 600; }
+.np-name { font-size: 11px; color: var(--text3); line-height: 1.4; }
+.np-count { font-size: 9px; padding: 2px 7px; border-radius: 5px; font-weight: 500; margin-top: 6px; display: inline-block; }
+
+.hls-box { background: var(--purple-light); border: 0.5px solid #AFA9EC; border-radius: 8px; padding: 10px 13px; font-size: 11px; color: #3C3489; line-height: 1.6; margin-bottom: 12px; }
+.hls-box b { font-weight: 600; }
+
+/* ── AUDIT ── */
+.prog-steps { display: flex; gap: 3px; margin-bottom: 14px; }
+.ps { flex: 1; height: 3px; border-radius: 2px; background: var(--bg3); transition: background 0.3s; }
+.ps.done { background: var(--blue); }
+.ps.cur { background: var(--blue-mid); }
+
+.ch-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
+.ch-tab { padding: 5px 11px; border: 0.5px solid var(--border2); border-radius: 14px; font-size: 11px; font-weight: 500; cursor: pointer; background: var(--bg3); color: var(--text3); transition: all 0.12s; }
+.ch-tab:hover { background: var(--bg2); color: var(--text); }
+.ch-tab.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+.ch-tab.done { background: var(--green-light); color: var(--green); border-color: var(--green-mid); }
+
+.req-card { border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 10px; background: var(--bg2); transition: all 0.12s; box-shadow: var(--shadow); }
+.req-card.ok { border-left: 3px solid var(--green-mid); border-radius: 0 var(--radius) var(--radius) 0; }
+.req-card.pc { border-left: 3px solid var(--amber-mid); border-radius: 0 var(--radius) var(--radius) 0; }
+.req-card.nc { border-left: 3px solid var(--red-mid); border-radius: 0 var(--radius) var(--radius) 0; }
+.req-top { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 7px; }
+.req-title { font-size: 13px; font-weight: 500; flex: 1; line-height: 1.4; }
+.req-ref { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 5px; background: var(--blue-light); color: var(--blue-dark); flex-shrink: 0; white-space: nowrap; }
+.norm-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 8px; }
+.nbadge { font-size: 9px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+.hls-badge { background: var(--purple-light); color: var(--purple); font-size: 9px; font-weight: 600; padding: 2px 6px; border-radius: 4px; }
+.req-exig { font-size: 11px; color: var(--text2); line-height: 1.55; margin-bottom: 9px; padding: 8px 10px; background: var(--bg); border-radius: 6px; border-left: 2px solid var(--border2); }
+.req-q { background: var(--blue-light); border-radius: 7px; padding: 8px 10px; font-size: 11px; color: var(--blue-dark); margin-bottom: 9px; display: flex; gap: 7px; line-height: 1.55; }
+.proof-section { margin-bottom: 9px; }
+.proof-label { font-size: 9px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 5px; }
+.proof-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.proof-chip { font-size: 10px; background: var(--bg); border: 0.5px solid var(--border2); padding: 3px 7px; border-radius: 5px; color: var(--text3); display: flex; align-items: center; gap: 4px; }
+.status-row { display: flex; gap: 5px; margin-bottom: 9px; flex-wrap: wrap; }
+.sp { padding: 5px 10px; border-radius: 6px; font-size: 11px; font-weight: 500; cursor: pointer; border: 1.5px solid transparent; transition: all 0.12s; }
+.sp-c { background: var(--green-light); color: var(--green); } .sp-c.sel { border-color: var(--green); }
+.sp-pc { background: var(--amber-light); color: var(--amber); } .sp-pc.sel { border-color: var(--amber); }
+.sp-nc { background: var(--red-light); color: var(--red); } .sp-nc.sel { border-color: var(--red); }
+.sp-na { background: var(--bg3); color: var(--text3); } .sp-na.sel { border-color: var(--text3); }
+.req-note textarea { width: 100%; padding: 7px 9px; border: 0.5px solid var(--border); border-radius: 6px; font-size: 11px; background: var(--bg); color: var(--text); min-height: 50px; resize: vertical; }
+
+/* ── DASHBOARD ── */
+.kpi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px; }
+.kpi { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+.kpi-val { font-size: 26px; font-weight: 600; line-height: 1; letter-spacing: -0.5px; margin-bottom: 4px; }
+.kpi-lbl { font-size: 11px; color: var(--text3); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
+.dash-card { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius-lg); padding: 16px; box-shadow: var(--shadow); }
+.dash-card-title { font-size: 12px; font-weight: 600; margin-bottom: 10px; display: flex; align-items: center; gap: 6px; }
+.norm-scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.nsc { background: var(--bg2); border: 0.5px solid var(--border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow); }
+.nsc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+.nsc-code { font-size: 11px; font-weight: 600; }
+.nsc-pct { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+.nsc-bar { height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; margin-bottom: 5px; }
+.nsc-fill { height: 100%; border-radius: 2px; }
+.nsc-verdict { font-size: 10px; }
+.fi { display: flex; align-items: flex-start; gap: 8px; padding: 8px 10px; border-radius: 7px; margin-bottom: 5px; }
+.fi-nc { background: var(--red-light); } .fi-pc { background: var(--amber-light); } .fi-ok { background: var(--green-light); }
+.fi-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.fi-ref { font-size: 9px; font-weight: 600; padding: 2px 5px; border-radius: 4px; flex-shrink: 0; }
+.fi-text { font-size: 11px; line-height: 1.45; flex: 1; }
+.fi-sub { font-size: 10px; color: var(--text3); margin-top: 2px; }
+.fi-norms { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 3px; }
+.ch-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 0.5px solid var(--border); }
+.ch-row:last-child { border-bottom: none; }
+.ch-bar-w { flex: 1; height: 5px; background: var(--bg3); border-radius: 3px; overflow: hidden; }
+.ch-bar-f { height: 100%; border-radius: 3px; }
+.ch-pct { font-size: 11px; font-weight: 600; min-width: 32px; text-align: right; }
+
+/* ── REPORT ── */
+.report-header { background: var(--bg3); border-radius: var(--radius); padding: 18px; margin-bottom: 16px; display: flex; align-items: center; gap: 14px; }
+.report-icon { width: 40px; height: 40px; background: var(--blue); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.report-meta { flex: 1; min-width: 0; }
+.report-score { font-size: 34px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+.rep-sec { margin-bottom: 16px; }
+.rep-sec-title { font-size: 11px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 0.6px; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 0.5px solid var(--border); }
+.verdict { border-radius: 8px; padding: 10px 14px; font-size: 12px; font-weight: 500; margin-bottom: 12px; }
+.v-ok { background: var(--green-light); color: var(--green); }
+.v-warn { background: var(--amber-light); color: var(--amber); }
+.v-fail { background: var(--red-light); color: var(--red); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  .app { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.screen.active { animation: fadeIn 0.18s ease; }
+.req-card { animation: fadeIn 0.15s ease; }
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sb-logo">
+    <div class="sb-logo-row">
+      <div class="sb-icon"><i class="ti ti-layers-intersect"></i></div>
+      <div>
+        <div class="sb-name">AuditPro SMI</div>
+        <div class="sb-sub">Multi-normes ISO · IRCA</div>
+      </div>
+    </div>
+    <div class="sb-org" id="sb-org-block">
+      <div class="sb-avatar" id="sb-avatar">—</div>
+      <div>
+        <div class="sb-org-name" id="sb-org-name">Aucun organisme</div>
+        <div class="sb-org-sector" id="sb-org-sector">Secteur non défini</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sb-section">Navigation</div>
+  <button class="nav-item active" onclick="goScreen('setup',this)"><i class="ti ti-settings"></i>Configuration</button>
+  <button class="nav-item" onclick="goScreen('audit',this)"><i class="ti ti-clipboard-check"></i>Audit <span class="nav-badge" id="nav-badge">0%</span></button>
+  <button class="nav-item" onclick="goScreen('dash',this)"><i class="ti ti-chart-radar"></i>Dashboard</button>
+  <button class="nav-item" onclick="goScreen('report',this)"><i class="ti ti-file-description"></i>Rapport SMI</button>
+
+  <div class="sb-section" style="margin-top:10px">Normes actives</div>
+  <div class="norm-toggles" id="norm-toggles"></div>
+
+  <div class="sb-footer">
+    <div class="prog-label"><span>Progression</span><span id="foot-pct">0%</span></div>
+    <div class="prog-track"><div class="prog-fill" id="foot-bar" style="width:0%"></div></div>
+    <div class="sb-stats" id="sb-stats"></div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<main class="main">
+  <div class="topbar">
+    <div class="breadcrumb" id="bc">AuditPro · <b>Configuration</b></div>
+    <div class="top-actions">
+      <button class="btn btn-ghost btn-sm" onclick="goScreen('dash',document.querySelectorAll('.nav-item')[2])"><i class="ti ti-chart-radar"></i>Dashboard</button>
+      <button class="btn btn-primary btn-sm" onclick="buildReport()"><i class="ti ti-sparkles"></i>Rapport SMI</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- SETUP -->
+    <div class="screen active" id="screen-setup">
+      <div class="page-title">Configuration de l'audit</div>
+      <div class="page-sub">Renseignez l'organisme, sélectionnez les normes et démarrez.</div>
+
+      <div class="card">
+        <div class="card-title"><i class="ti ti-building"></i>Organisme audité</div>
+        <div class="form-grid">
+          <div><label class="field-label">Nom *</label><input id="f-org" placeholder="Ex : Groupe ZMC" oninput="updateSb()"></div>
+          <div><label class="field-label">Secteur *</label>
+            <select id="f-sector" onchange="updateSb()">
+              <option value="">— Sélectionner —</option>
+              <option value="industrie">Industrie manufacturière</option>
+              <option value="services">Services</option>
+              <option value="btp">BTP / Construction</option>
+              <option value="it">Informatique / IT</option>
+              <option value="sante">Santé / Médical</option>
+              <option value="agroali">Agroalimentaire</option>
+              <option value="energie">Énergie / Utilities</option>
+              <option value="chimie">Chimie / Pharmaceutique</option>
+              <option value="transport">Transport / Logistique</option>
+            </select>
+          </div>
+          <div><label class="field-label">Auditeur responsable</label><input id="f-aud" placeholder="Nom Prénom, Lead Auditor IRCA"></div>
+          <div><label class="field-label">Date d'audit</label><input type="date" id="f-date"></div>
+        </div>
+        <div><label class="field-label">Domaine d'application SMI</label>
+          <textarea id="f-scope" rows="2" placeholder="Ex : Conception, fabrication et commercialisation de pièces usinées. Site de Tunis. §8.3 non applicable."></textarea>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="ti ti-layers-intersect"></i>Normes à auditer</div>
+        <div class="norm-grid" id="norm-picker"></div>
+        <div class="hls-box" id="hls-box" style="display:none"></div>
+      </div>
+
+      <div style="display:flex;justify-content:flex-end">
+        <button class="btn btn-primary" onclick="startAudit()">Démarrer l'audit <i class="ti ti-arrow-right"></i></button>
+      </div>
+    </div>
+
+    <!-- AUDIT -->
+    <div class="screen" id="screen-audit">
+      <div class="page-title" id="aud-title">Audit multi-normes</div>
+      <div class="page-sub" id="aud-sub">Évaluez chaque exigence et saisissez vos constats.</div>
+      <div class="prog-steps" id="prog-steps"></div>
+      <div class="ch-tabs" id="ch-tabs"></div>
+      <div id="audit-reqs"></div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px">
+        <button class="btn" onclick="prevCh()"><i class="ti ti-arrow-left"></i>Précédent</button>
+        <button class="btn btn-primary" onclick="nextCh()">Suivant <i class="ti ti-arrow-right"></i></button>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="screen" id="screen-dash">
+      <div class="page-title">Dashboard SMI</div>
+      <div class="page-sub">Vue consolidée multi-normes en temps réel.</div>
+      <div id="dash-content"></div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="screen" id="screen-report">
+      <div class="page-title">Rapport d'audit SMI</div>
+      <div class="page-sub">Rapport formel multi-normes — méthodologie IRCA.</div>
+      <div id="report-content">
+        <div style="background:var(--blue-light);border-radius:8px;padding:12px;font-size:12px;color:var(--blue-dark)">
+          <i class="ti ti-info-circle"></i> Complétez l'audit puis cliquez "Rapport SMI" en haut à droite.
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;justify-content:flex-end">
+        <button class="btn btn-sm" onclick="copyReport()"><i class="ti ti-copy"></i>Copier le rapport</button>
+        <button class="btn btn-primary btn-sm" onclick="printReport()"><i class="ti ti-printer"></i>Imprimer / PDF</button>
+      </div>
+    </div>
+
+  </div>
+</main>
+</div>
+
+<script>
+const NORMS = [
+  {id:'9001',code:'ISO 9001',ver:'2015',name:'Management de la qualité',color:'#185FA5',bg:'#E6F1FB',icon:'ti-award'},
+  {id:'14001',code:'ISO 14001',ver:'2015',name:'Management environnemental',color:'#3B6D11',bg:'#EAF3DE',icon:'ti-leaf'},
+  {id:'45001',code:'ISO 45001',ver:'2018',name:'Santé & sécurité au travail',color:'#534AB7',bg:'#EEEDFE',icon:'ti-shield-heart'},
+  {id:'27001',code:'ISO 27001',ver:'2022',name:'Sécurité de l\'information',color:'#A32D2D',bg:'#FCEBEB',icon:'ti-lock'},
+];
+
+const REQS = [
+  {ref:'4.1',ch:'ch4',title:'Compréhension du contexte',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §4.1] L\'organisme doit déterminer les enjeux externes et internes pertinents par rapport à sa finalité et son orientation stratégique, et qui influent sur sa capacité à atteindre le(s) résultat(s) attendu(s) de son système de management. Ces enjeux doivent être surveillés et révisés. [14001 spécifique] Ces enjeux doivent inclure les conditions environnementales affectées par l\'organisme ou susceptibles d\'affecter l\'organisme.',
+   q:'Disposez-vous d\'une analyse formelle des enjeux internes/externes (SWOT, PESTEL…) ? Comment est-elle surveillée et mise à jour ? [14001] Les conditions environnementales locales sont-elles prises en compte ? [9001 Amdt 2024] Les enjeux climatiques sont-ils déterminés ?',
+   preuves:['Analyse de contexte (SWOT / PESTEL)','Registre des enjeux internes et externes','CR de revue du contexte','[14001] Conditions environnementales identifiées']},
+
+  {ref:'4.2',ch:'ch4',title:'Parties intéressées et exigences',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §4.2] L\'organisme doit déterminer les parties intéressées pertinentes dans le cadre du système de management et leurs exigences. L\'organisme doit surveiller et revoir ces informations. [14001 spécifique] Déterminer lesquels des besoins et attentes deviennent des obligations de conformité (exigences légales + autres exigences auxquelles l\'organisme doit/choisit de se conformer).',
+   q:'Avez-vous identifié et documenté vos parties intéressées et leurs exigences ? Revue régulière documentée ? [14001] La liste des obligations de conformité réglementaires est-elle tenue à jour ?',
+   preuves:['Registre des parties intéressées','Matrice PI / exigences pertinentes','[14001] Liste des obligations de conformité (légales + volontaires)','[14001] Permis, licences, arrêtés préfectoraux']},
+
+  {ref:'4.3',ch:'ch4',title:'Domaine d\'application',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §4.3] L\'organisme doit déterminer les limites et l\'applicabilité du système de management afin d\'établir son domaine d\'application. Prendre en compte les enjeux §4.1, les exigences §4.2 et les produits/services ou activités. Le domaine d\'application doit être disponible sous forme d\'information documentée et disponible aux parties intéressées.',
+   q:'Le domaine d\'application est-il documenté avec justification des exclusions ? Est-il disponible aux parties intéressées ? [14001] La définition n\'exclut-elle pas d\'activités ayant des aspects environnementaux significatifs ?',
+   preuves:['Document de domaine d\'application signé','[9001] Justification des exclusions applicables','[14001] Carte / plan des sites inclus dans le SME']},
+
+  {ref:'4.4',ch:'ch4',title:'Système de management et processus',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §4.4] L\'organisme doit établir, mettre en œuvre, tenir à jour et améliorer en continu le système de management, y compris les processus nécessaires et leurs interactions, en accord avec les exigences de la norme. Déterminer les éléments d\'entrée/sortie, séquences, critères et méthodes, ressources, responsabilités, risques et opportunités.',
+   q:'Disposez-vous d\'une cartographie des processus avec interactions, KPIs, responsabilités et critères de maîtrise ? Les informations documentées sont-elles maintenues et conservées ?',
+   preuves:['Cartographie des processus','Fiches processus avec indicateurs de performance','Procédures de maîtrise des processus']},
+
+  {ref:'5.1',ch:'ch5',title:'Leadership et engagement de la direction',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §5.1] La direction doit démontrer son leadership et son engagement : assumer la responsabilité de l\'efficacité du système de management, assurer l\'intégration aux processus métiers, promouvoir l\'approche processus et l\'approche par les risques, assurer les ressources, communiquer sur l\'importance du système, inciter et soutenir le personnel, promouvoir l\'amélioration continue.',
+   q:'Comment la direction démontre-t-elle concrètement son leadership ? Preuves d\'implication directe (au-delà de la simple signature de la politique) ? Ressources allouées suffisantes ?',
+   preuves:['Politique(s) signée(s) par la direction','Objectifs approuvés par la direction','CR de revues de direction (avec liste de présence)','Preuves d\'implication directe de la direction']},
+
+  {ref:'5.2',ch:'ch5',title:'Politique(s) du système de management',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §5.2] La politique est appropriée au contexte, fournit un cadre pour les objectifs, inclut l\'engagement de satisfaire aux exigences applicables et l\'engagement pour l\'amélioration continue. Disponible sous forme d\'information documentée, communiquée, comprise, appliquée et disponible aux parties intéressées. [14001] Inclut l\'engagement de protection de l\'environnement (dont prévention de la pollution) et satisfaire les obligations de conformité.',
+   q:'La ou les politiques sont-elles signées, diffusées et réellement comprises du personnel ? [14001] La politique environnementale inclut-elle les engagements de protection et de prévention de la pollution ? Est-elle disponible pour les parties externes ?',
+   preuves:['Politique qualité / environnementale / SST / SI (version en vigueur)','Preuves de diffusion (affichage, intranet, réunions)','[14001] Disponibilité externe (site web, rapport RSE)']},
+
+  {ref:'5.3',ch:'ch5',title:'Rôles, responsabilités et autorités',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §5.3] La direction doit s\'assurer que les responsabilités et autorités pour les rôles pertinents sont attribuées, communiquées et comprises au sein de l\'organisme. Attribuer la responsabilité et l\'autorité pour : assurer la conformité du système de management aux exigences, assurer que les processus délivrent les résultats attendus, rendre compte de la performance à la direction.',
+   q:'Les responsabilités qualité / environnement / SST / SI sont-elles définies pour tous les rôles pertinents ? Un responsable de système est-il désigné avec autorité et ressources suffisantes ?',
+   preuves:['Organigramme à jour','Fiches de poste (avec mentions du système de management)','Lettre de nomination du ou des responsables','Délégations de responsabilité documentées']},
+
+  {ref:'6.1',ch:'ch6',title:'Risques et opportunités — généralités',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §6.1] Tenir compte des enjeux §4.1 et exigences §4.2 pour déterminer les risques et opportunités. Objectifs : assurance que le système peut atteindre les résultats escomptés, accroître les effets souhaitables, prévenir/réduire les effets indésirables, s\'améliorer. Planifier les actions, les intégrer au système et évaluer leur efficacité. Actions proportionnelles à l\'impact potentiel. [14001] Déterminer aussi les situations d\'urgence potentielles.',
+   q:'Avez-vous une démarche formelle d\'identification des R&O ? Le registre est-il à jour ? L\'efficacité des actions est-elle évaluée ? [14001] Les situations d\'urgence potentielles (incendie, déversement, inondation) sont-elles identifiées ?',
+   preuves:['Registre des risques et opportunités','Plan d\'actions R&O avec responsables et échéances','Preuves d\'évaluation de l\'efficacité des actions','[14001] Identification des situations d\'urgence potentielles']},
+
+  {ref:'6.1.2',ch:'ch6',title:'[14001] Aspects et impacts environnementaux',norms:['14001'],hls:false,
+   exigence:'[ISO 14001 §6.1.2] Dans le domaine d\'application du SME, l\'organisme doit déterminer les aspects environnementaux de ses activités, produits et services (maîtrisables ou influençables), ainsi que leurs impacts associés, dans une perspective de cycle de vie. Prendre en compte les changements, les conditions anormales et situations d\'urgence. Déterminer les aspects environnementaux significatifs (AES) au moyen de critères établis. Communiquer les AES. Tenir à jour les informations documentées sur les aspects/impacts, critères de significativité et AES.',
+   q:'Comment avez-vous déterminé vos aspects environnementaux ? La perspective de cycle de vie (matières premières → élimination finale) est-elle prise en compte ? Vos critères de significativité sont-ils documentés et appliqués de façon cohérente ? Les AES sont-ils communiqués aux niveaux concernés ?',
+   preuves:['Registre des aspects et impacts environnementaux','Grille de cotation / critères de significativité','Liste des AES validée et communiquée','[Cycle de vie] Prise en compte fournisseurs et fin de vie produits']},
+
+  {ref:'6.1.3',ch:'ch6',title:'[14001] Obligations de conformité',norms:['14001'],hls:false,
+   exigence:'[ISO 14001 §6.1.3] L\'organisme doit : déterminer et avoir accès aux obligations de conformité relatives à ses aspects environnementaux (exigences légales auxquelles il doit se conformer + autres exigences auxquelles il doit ou choisit de se conformer) ; déterminer comment ces obligations s\'appliquent ; les prendre en compte dans l\'établissement, la mise en œuvre, la tenue à jour et l\'amélioration continue du SME. Tenir à jour des informations documentées sur les obligations de conformité.',
+   q:'Avez-vous une liste à jour de toutes vos obligations de conformité environnementales (lois, décrets, arrêtés préfectoraux, ICPE, permis…) ? Comment vous assurez-vous d\'être informés des évolutions réglementaires ? Vos obligations volontaires sont-elles également listées ?',
+   preuves:['Registre des obligations de conformité (légales + volontaires)','Veille réglementaire environnementale (abonnements, DREAL, JORT…)','Autorisations ICPE, permis d\'exploiter, arrêtés préfectoraux','Contrats et engagements volontaires (chartes, accords)']},
+
+  {ref:'6.1.4',ch:'ch6',title:'[14001] Planification d\'actions environnementales',norms:['14001'],hls:false,
+   exigence:'[ISO 14001 §6.1.4] L\'organisme doit planifier des actions pour traiter ses AES, ses obligations de conformité et les R&O identifiés en 6.1.1 ; et comment intégrer et mettre en œuvre ces actions au sein des processus du SME ou autres processus métiers, et comment évaluer leur efficacité. Prendre en considération les options technologiques et les exigences financières/opérationnelles.',
+   q:'Pour chaque AES identifié, existe-t-il une action planifiée ? Ces actions sont-elles intégrées dans les processus opérationnels (procédures, instructions) ? Comment évaluez-vous l\'efficacité de ces actions ?',
+   preuves:['Plan d\'actions environnementales lié aux AES','Intégration dans les procédures opérationnelles','Indicateurs de suivi de l\'efficacité des actions','Preuves d\'évaluation périodique']},
+
+  {ref:'6.2',ch:'ch6',title:'Objectifs et planification',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §6.2] Établir des objectifs aux fonctions, niveaux et processus concernés. Objectifs : en cohérence avec la politique, mesurables, tenant compte des exigences applicables, pertinents, surveillés, communiqués, mis à jour. Planification : ce qui sera fait, ressources nécessaires, responsable, échéances, comment les résultats seront évalués. [14001] Objectifs en prenant en compte les AES et les obligations de conformité. [14001] Indicateurs pour surveiller l\'avancement.',
+   q:'Les objectifs sont-ils SMART et déclinés aux niveaux opérationnels ? Comment les résultats sont-ils suivis et communiqués ? [14001] Les objectifs environnementaux sont-ils liés à vos AES prioritaires ? Résultats sur la période auditée ?',
+   preuves:['Tableau de bord des objectifs (qualité / envir. / SST / SI)','Plan d\'actions pour atteindre les objectifs','Historique des résultats et tendances','[14001] Indicateurs de performance environnementale']},
+
+  {ref:'7.1',ch:'ch7',title:'Ressources',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §7.1] Identifier et fournir les ressources nécessaires à l\'établissement, la mise en œuvre, la tenue à jour et l\'amélioration continue du système de management. Prendre en compte les capacités des ressources internes et ce qui doit être obtenu auprès de prestataires externes. [9001] §7.1.5 : ressources pour la surveillance et la mesure — équipements adaptés, maintenus, étalonnés ou vérifiés. §7.1.6 : connaissances organisationnelles.',
+   q:'Les ressources nécessaires au système de management sont-elles identifiées et disponibles ? Les équipements de mesure sont-ils étalonnés ? Certificats d\'étalonnage à jour ? Les connaissances critiques sont-elles capitalisées ?',
+   preuves:['Plan de maintenance préventive','Certificats d\'étalonnage des équipements de mesure','[14001] Certificats étalonnage équipements surveillance envir.','Base de connaissances / retour d\'expérience']},
+
+  {ref:'7.2',ch:'ch7',title:'Compétences',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §7.2] Déterminer les compétences nécessaires des personnes effectuant, sous contrôle de l\'organisme, un travail ayant une incidence sur les performances et l\'efficacité du système de management. S\'assurer de leur compétence (formation initiale / professionnelle / expérience appropriée). Mener des actions si nécessaire et évaluer leur efficacité. Conserver les preuves de compétences. [14001] Déterminer les besoins de formation liés aux AES et aux obligations de conformité.',
+   q:'La matrice des compétences est-elle à jour ? Plan de formation annuel disponible ? Preuves de compétences conservées ? [14001] Les formations réglementaires obligatoires (ex : habilitation déchets dangereux) sont-elles à jour ?',
+   preuves:['Matrice des compétences','Plan de formation annuel','Attestations de formation / diplômes / habilitations','[14001] Formations réglementaires obligatoires']},
+
+  {ref:'7.3',ch:'ch7',title:'Sensibilisation',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §7.3] Les personnes effectuant un travail sous contrôle de l\'organisme doivent être sensibilisées : à la politique, aux objectifs pertinents, à leur contribution à l\'efficacité du système (y compris bénéfices d\'une amélioration des performances), aux répercussions d\'un non-respect des exigences du système. [14001] Sensibilisation aux AES et aux impacts environnementaux réels ou potentiels associés à leur travail. [14001] Répercussions du non-respect des obligations de conformité.',
+   q:'Comment sensibilisez-vous le personnel à la politique et aux objectifs ? Preuves de sensibilisation disponibles ? [14001] Les opérateurs connaissent-ils les AES liés à leur poste ? Les consignes en cas de situation d\'urgence environnementale leur sont-elles connues ?',
+   preuves:['Supports de sensibilisation','CR de réunions de sensibilisation','[14001] Consignes environnementales aux postes de travail','[14001] Preuves de sensibilisation aux situations d\'urgence']},
+
+  {ref:'7.4',ch:'ch7',title:'Communication',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §7.4] Déterminer les besoins de communication interne et externe pertinents pour le système de management : sur quels sujets, à quels moments, avec qui, comment, qui communique. [14001] Prendre en compte les obligations de conformité. S\'assurer que les informations environnementales communiquées sont cohérentes avec le SME et sont fiables. Répondre aux communications pertinentes. Conserver des preuves.',
+   q:'Disposez-vous d\'un plan de communication interne et externe documenté ? [14001] Comment communiquez-vous en externe sur vos performances environnementales (rapport RSE, déclarations réglementaires) ? Les informations communiquées sont-elles fiables et cohérentes avec le SME ?',
+   preuves:['Plan de communication du système de management','[14001] Rapports environnementaux (RSE, bilan carbone)','[14001] Réponses aux demandes des parties externes','Preuves de communications internes']},
+
+  {ref:'7.5',ch:'ch7',title:'Informations documentées',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §7.5] Le système de management doit inclure les informations documentées exigées par la norme et celles jugées nécessaires à son efficacité. Maîtrise lors de la création et mise à jour : identification/description, format/support, revue et approbation. Maîtrise des informations documentées : distribution/accès, stockage/protection, maîtrise des modifications (contrôle des versions), conservation/élimination. Informations d\'origine externe identifiées et maîtrisées. Preuves de conformité protégées contre altération involontaire.',
+   q:'Comment maîtrisez-vous vos documents (approbation, versions, accès, protection) ? Les enregistrements sont-ils protégés ? [14001] Les informations documentées obligatoires ISO 14001 sont-elles toutes en place et à jour ?',
+   preuves:['Procédure de maîtrise des documents','Liste des informations documentées (procédures + enregistrements)','Contrôle des versions documenté','[14001] Checklist des informations documentées obligatoires 14001']},
+
+  {ref:'8.1Q',ch:'ch8',title:'[9001] Planification et maîtrise opérationnelles',norms:['9001'],hls:false,
+   exigence:'[ISO 9001 §8.1] Planifier, mettre en œuvre et maîtriser les processus nécessaires pour satisfaire aux exigences relatives aux produits/services : déterminer les exigences, établir des critères pour les processus et l\'acceptation des produits/services, déterminer les ressources, mettre en œuvre la maîtrise, maintenir et conserver les informations documentées. Maîtriser les modifications prévues, analyser les imprévues. S\'assurer que les processus externalisés sont maîtrisés.',
+   q:'Disposez-vous de plans qualité, critères d\'acceptation et procédures opérationnelles formalisés pour vos produits/services ? Les modifications de processus sont-elles maîtrisées et analysées avant mise en œuvre ?',
+   preuves:['Plans qualité / plans de surveillance','Critères d\'acceptation documentés','Gammes de fabrication / instructions de travail','Procédure de maîtrise des modifications opérationnelles']},
+
+  {ref:'8.1E',ch:'ch8',title:'[14001] Maîtrise opérationnelle environnementale',norms:['14001'],hls:false,
+   exigence:'[ISO 14001 §8.1] Établir, mettre en œuvre, maîtriser et maintenir les processus nécessaires pour satisfaire aux exigences du SME et réaliser les actions §6.1 et §6.2 : établir des critères opérationnels, mettre en œuvre la maîtrise. En cohérence avec la perspective du cycle de vie : moyens de maîtrise pour la conception/développement, exigences environnementales relatives aux achats, communication des exigences aux fournisseurs externes et sous-traitants, fourniture d\'informations sur les impacts environnementaux significatifs potentiels liés au transport, à l\'utilisation et à l\'élimination finale.',
+   q:'Avez-vous des procédures opérationnelles pour maîtriser vos AES (gestion des déchets, maîtrise des rejets, contrôle des émissions) ? Les exigences environnementales sont-elles dans les cahiers des charges fournisseurs ? La perspective cycle de vie est-elle intégrée dès la conception ?',
+   preuves:['Procédures de maîtrise opérationnelle environnementale','Consignes environnementales aux postes de travail','Exigences environnementales dans les cahiers des charges fournisseurs','[Cycle de vie] Critères environnementaux dans la conception des produits/services']},
+
+  {ref:'8.2E',ch:'ch8',title:'[14001] Préparation et réponse aux situations d\'urgence',norms:['14001'],hls:false,
+   exigence:'[ISO 14001 §8.2] Établir, mettre en œuvre et maintenir les processus pour se préparer et répondre aux situations d\'urgence potentielles identifiées en §6.1.1 : préparer la réponse en planifiant des actions pour prévenir ou atténuer les impacts environnementaux négatifs ; répondre aux situations d\'urgence réelles ; entreprendre des actions pour prévenir/atténuer les conséquences ; soumettre périodiquement à essai les actions de réponse planifiées lorsque réalisable ; revoir et réviser les processus et actions ; fournir des informations et formations pertinentes aux PI. Tenir à jour les informations documentées.',
+   q:'Avez-vous des plans d\'urgence environnementaux pour les risques identifiés (déversement, incendie avec impact envir., fuite de produits chimiques) ? Ces plans sont-ils testés périodiquement ? Le personnel est-il formé ? Les coordonnées des organismes de secours sont-elles disponibles et à jour ?',
+   preuves:['Plan d\'urgence environnemental (POI / PUI)','Procédure de réponse aux situations d\'urgence envir.','CR d\'exercices / simulations de situations d\'urgence','Formation du personnel aux situations d\'urgence','Coordonnées des organismes de secours (pompiers, DREAL, etc.)']},
+
+  {ref:'8.2Q',ch:'ch8',title:'[9001] Exigences clients',norms:['9001'],hls:false,
+   exigence:'[ISO 9001 §8.2.1 à 8.2.4] Communication avec les clients : informations produits/services, traitement des contrats/commandes, retour d\'information (réclamations), propriété client, exigences urgence. Détermination des exigences : légales, nécessaires. Revue des exigences avant acceptation : spécifiées par le client, non formulées pour l\'usage prévu, spécifiées par l\'organisme, légales, écarts. Confirmation écrite si non documentée. Gestion des modifications d\'exigences.',
+   q:'Comment réalisez-vous la revue des exigences clients avant de vous engager ? Enregistrements de cette revue disponibles ? Les modifications d\'exigences sont-elles communiquées aux fonctions concernées ? Comment gérez-vous les réclamations clients ?',
+   preuves:['Procédure de revue de contrat / commande','Enregistrements de revue des exigences','Preuves de communication avec les clients','Registre et procédure de gestion des réclamations clients']},
+
+  {ref:'8.3Q',ch:'ch8',title:'[9001] Conception et développement',norms:['9001'],hls:false,
+   exigence:'[ISO 9001 §8.3] Si applicable — Établir, mettre en œuvre et maintenir un processus de conception et développement. Planification (nature, durée, complexité, étapes, vérification/validation, responsabilités, ressources, interfaces, exigences post-fourniture). Éléments d\'entrée : exigences fonctionnelles/performance, informations activités similaires, légales, normes, conséquences défaillance. Maîtrise : revues, vérification, validation, actions sur problèmes, informations documentées. Sorties et modifications maîtrisées.',
+   q:'[Si applicable] Disposez-vous d\'un processus de conception formalisé avec dossiers de conception, revues, rapports de vérification et validation documentées ? Les modifications de conception sont-elles tracées et autorisées ?',
+   preuves:['Dossiers de conception (plans, spécifications)','CR de revues de conception','Rapports de vérification (essais, calculs)','Rapports de validation (qualification, homologation)','Registre des modifications de conception']},
+
+  {ref:'8.4',ch:'ch8',title:'Maîtrise des prestataires externes',norms:['9001','14001'],hls:false,
+   exigence:'[ISO 9001 §8.4] Assurer la conformité des processus/produits/services des prestataires. Déterminer et appliquer des critères pour l\'évaluation, la sélection, la surveillance et la réévaluation des prestataires. Communiquer les exigences (processus/produits/services, compétences, interactions, surveillance). [ISO 14001 §8.1] Communiquer les exigences environnementales pertinentes aux fournisseurs externes et sous-traitants. Prendre en compte les performances environnementales des fournisseurs.',
+   q:'Comment évaluez-vous et qualifiez-vous vos fournisseurs critiques ? Critères documentés ? Résultats de réévaluation disponibles ? [14001] Les exigences environnementales sont-elles dans les cahiers des charges fournisseurs ?',
+   preuves:['Liste des fournisseurs approuvés','Critères d\'évaluation des fournisseurs','Enregistrements d\'évaluation / réévaluation','[14001] Clauses environnementales dans les contrats fournisseurs']},
+
+  {ref:'8.5Q',ch:'ch8',title:'[9001] Production et prestation de service',norms:['9001'],hls:false,
+   exigence:'[ISO 9001 §8.5.1 à 8.5.6] Conditions maîtrisées : informations documentées (caractéristiques, résultats), ressources de surveillance/mesure, surveillance aux étapes appropriées, infrastructure et environnement adaptés, personnel compétent, validation des processus spéciaux, prévention des erreurs humaines, activités de libération/livraison. Identification et traçabilité. Propriété des clients ou prestataires. Préservation. Activités après livraison. Maîtrise des modifications.',
+   q:'Les conditions de production/prestation sont-elles maîtrisées (instructions de travail, surveillance, traçabilité) ? Les processus spéciaux (soudage, peinture, traitement thermique…) sont-ils validés ? La propriété des clients est-elle protégée ?',
+   preuves:['Instructions de travail / gammes de fabrication','Fiches de contrôle en cours de production','Enregistrements de traçabilité (numéros de lot / série)','Validation des processus spéciaux','Procédure de gestion de la propriété client']},
+
+  {ref:'8.6Q',ch:'ch8',title:'[9001] Libération des produits et services',norms:['9001'],hls:false,
+   exigence:'[ISO 9001 §8.6] Mettre en œuvre les dispositions planifiées aux étapes appropriées pour vérifier que les exigences relatives aux produits et services ont été satisfaites. La libération ne doit pas être effectuée avant l\'exécution satisfaisante de toutes les dispositions planifiées, sauf approbation par une autorité compétente et, le cas échéant, par le client. Conserver les informations documentées : preuves de conformité aux critères d\'acceptation, traçabilité jusqu\'à la ou aux personne(s) ayant autorisé la libération.',
+   q:'Vos dispositions de contrôle final sont-elles mises en œuvre avant toute libération ? Les autorisations de libération sont-elles tracées avec les personnes responsables ? Des libérations par dérogation sont-elles tracées et autorisées ?',
+   preuves:['Procédure de contrôle final et libération','Bons de contrôle / fiches d\'acceptation finale','Autorisations de libération signées','Certificats de conformité']},
+
+  {ref:'8.7',ch:'ch8',title:'Éléments de sortie non conformes',norms:['9001','14001'],hls:false,
+   exigence:'[ISO 9001 §8.7] Les éléments de sortie NC sont identifiés et maîtrisés pour empêcher leur utilisation/fourniture non intentionnelle. Actions selon nature et effet : correction, isolement/confinement/retour/suspension, information client, dérogation. Conformité vérifiée après correction. Informations documentées : description NC, actions menées, dérogations obtenues, autorité ayant décidé. [14001] Les non-conformités ayant un impact environnemental sont traitées en atténuant les impacts environnementaux négatifs.',
+   q:'Comment gérez-vous les produits/services non conformes ? Le processus de dérogation est-il formalisé ? Statistiques des NC produit disponibles ? [14001] Les incidents environnementaux font-ils l\'objet d\'un traitement formalisé ?',
+   preuves:['Procédure de traitement des NC produit / service','Fiches de NC (avec description, actions, dérogations, autorité)','Statistiques des NC (par type, tendances)','[14001] Registre des incidents environnementaux']},
+
+  {ref:'9.1',ch:'ch9',title:'Surveillance, mesure, analyse et évaluation',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §9.1] Déterminer ce qu\'il est nécessaire de surveiller/mesurer, les méthodes, quand effectuer, quand analyser/évaluer. Évaluer la performance et l\'efficacité du système de management. Conserver les informations documentées. [9001] §9.1.2 : surveiller la perception des clients. §9.1.3 : analyser et évaluer pour la conformité produits/services, satisfaction client, performance/efficacité, efficacité planification, efficacité actions R&O, performance prestataires. [14001] §9.1.2 : établir, mettre en œuvre et maintenir un processus d\'évaluation de la conformité réglementaire avec fréquence définie.',
+   q:'Quels indicateurs surveillez-vous ? Comment mesurez-vous la satisfaction client (enquêtes, NPS, réclamations) ? Les données sont-elles analysées pour prendre des décisions ? [14001] Avez-vous un processus formel d\'évaluation de la conformité réglementaire avec les résultats documentés ?',
+   preuves:['Tableau de bord du système de management (KPIs)','[9001] Enquêtes de satisfaction client / indicateurs client','[9001] Analyse des données (tendances, statistiques)','[14001] Indicateurs de performance environnementale (énergie, eau, déchets, émissions)','[14001] Rapport d\'évaluation de la conformité réglementaire','[14001] Résultats des mesures des rejets / émissions (laboratoire)']},
+
+  {ref:'9.2',ch:'ch9',title:'Audit interne',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §9.2] Réaliser des audits internes à des intervalles planifiés pour déterminer si le système de management est conforme aux exigences propres et aux exigences de la norme, et est mis en œuvre de manière efficace et tenu à jour. Programme d\'audit couvrant fréquence, méthodes, responsabilités, exigences de planification et compte rendu. Prendre en compte l\'importance des processus, les modifications et les résultats des audits précédents. Auditeurs objectifs et impartiaux. Résultats rapportés à la direction. Corrections et AC sans délai indu.',
+   q:'Disposez-vous d\'un programme d\'audit interne annuel formalisé ? Les auditeurs sont-ils indépendants des activités auditées ? Montrez-moi les derniers rapports d\'audit et le suivi des AC issues de ces audits. [14001] Le programme couvre-t-il les processus à fort impact environnemental en priorité ?',
+   preuves:['Programme d\'audit interne annuel','Plans d\'audit internes (périmètre, critères, auditeurs)','Rapports d\'audit internes','Suivi des actions correctives issues des audits','Preuves d\'impartialité des auditeurs']},
+
+  {ref:'9.3',ch:'ch9',title:'Revue de direction',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §9.3] La direction doit procéder à la revue du système de management à des intervalles planifiés pour s\'assurer qu\'il est approprié, adapté et efficace. Éléments d\'entrée : avancement actions précédentes, modifications enjeux/exigences, informations sur la performance (satisfaction clients, objectifs, performance processus, NC/AC, surveillance/mesure, audits, prestataires), adéquation ressources, efficacité actions R&O, opportunités d\'amélioration. [14001] Éléments d\'entrée additionnels : modifications AES, modifications obligations de conformité, communications PI y compris les plaintes, niveau de réalisation des objectifs environnementaux.',
+   q:'La revue de direction est-elle réalisée aux intervalles planifiés ? Le CR couvre-t-il tous les éléments d\'entrée requis ? Les décisions prises sont-elles suivies d\'effets lors des revues suivantes ? [14001] La revue inclut-elle le respect des obligations de conformité et les modifications des AES ?',
+   preuves:['CR de la dernière revue de direction','Ordre du jour (couvrant tous les éléments requis)','Plan d\'actions issu de la revue de direction','Preuves de réalisation des décisions des revues précédentes']},
+
+  {ref:'10.1',ch:'ch10',title:'Opportunités d\'amélioration',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §10.1] L\'organisme doit déterminer et sélectionner les opportunités d\'amélioration et entreprendre toutes les actions nécessaires pour satisfaire aux exigences du client et accroître la satisfaction du client (ou atteindre les résultats escomptés du système de management). Cela doit inclure : l\'amélioration des produits/services/activités pour satisfaire aux exigences et prendre en compte les besoins et attentes futurs, la correction/prévention/réduction des effets indésirables, l\'amélioration de la performance et de l\'efficacité du système de management.',
+   q:'Comment identifiez-vous et gérez-vous les opportunités d\'amélioration (suggestions, benchmarking, retours clients/parties intéressées, résultats d\'audit) ? Quelles améliorations concrètes ont été réalisées sur la période ? [14001] Quelles améliorations de la performance environnementale avez-vous réalisées ?',
+   preuves:['Plan d\'amélioration continue','Registre des opportunités d\'amélioration','Preuves d\'améliorations réalisées (avant / après)','[14001] Améliorations de la performance environnementale documentées']},
+
+  {ref:'10.2',ch:'ch10',title:'Non-conformité et action corrective',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §10.2] Lorsqu\'une NC se produit (y compris réclamation) : réagir (maîtriser, corriger, prendre en charge les conséquences), évaluer le besoin d\'AC (revue et analyse NC, recherche et analyse des causes, NC similaires), mettre en œuvre les actions requises, examiner l\'efficacité des AC, mettre à jour les R&O, modifier le système de management si nécessaire. AC appropriées aux conséquences. Conserver les informations documentées : nature des NC et actions menées, résultats des AC. [14001] Faire face aux conséquences y compris en atténuant les impacts environnementaux négatifs.',
+   q:'Décrivez votre processus de traitement des NC et AC. Disposez-vous d\'enregistrements d\'analyse de causes (5 pourquoi, Ishikawa, 8D) et de vérification d\'efficacité des AC ? [14001] Les AC environnementales tiennent-elles compte de la gravité des impacts environnementaux ?',
+   preuves:['Procédure d\'action corrective (8D / QRQC / A3 / PDCA)','Enregistrements d\'AC (avec analyse de causes documentée)','Preuves de vérification de l\'efficacité des AC','[14001] Registre des incidents environnementaux et AC associées']},
+
+  {ref:'10.3',ch:'ch10',title:'Amélioration continue',norms:['9001','14001','45001','27001'],hls:true,
+   exigence:'[HLS §10.3] L\'organisme doit améliorer en continu la pertinence, l\'adéquation et l\'efficacité du système de management. Prendre en compte les résultats de l\'analyse/évaluation et les éléments de sortie de la revue de direction pour déterminer s\'il existe des besoins ou des opportunités à considérer dans le cadre de l\'amélioration continue. [14001] Améliorer en continu la pertinence, l\'adéquation et l\'efficacité du SME afin d\'améliorer la performance environnementale. Le rythme, l\'étendue et le calendrier des actions d\'amélioration continue sont déterminés par l\'organisme.',
+   q:'Comment démontrez-vous l\'amélioration continue de votre système de management ? Comparaison des indicateurs dans le temps, projets d\'amélioration réalisés vs objectifs ? [14001] Comment démontrez-vous l\'amélioration continue de votre performance environnementale (tendances des indicateurs envir.) ?',
+   preuves:['Tendances des indicateurs de performance sur plusieurs années','Plan d\'amélioration pluriannuel','Bilan des améliorations réalisées vs objectifs fixés','[14001] Évolution des indicateurs de performance environnementale (énergie, eau, déchets, émissions)']},
+];
+
+const CHAPTERS = [
+  {id:'ch4',label:'§4',full:'§4 Contexte',refs:['4.1','4.2','4.3','4.4']},
+  {id:'ch5',label:'§5',full:'§5 Leadership',refs:['5.1','5.2','5.3']},
+  {id:'ch6',label:'§6',full:'§6 Planification',refs:['6.1','6.1.2','6.1.3','6.1.4','6.2']},
+  {id:'ch7',label:'§7',full:'§7 Support',refs:['7.1','7.2','7.3','7.4','7.5']},
+  {id:'ch8',label:'§8',full:'§8 Réalisation',refs:['8.1Q','8.1E','8.2E','8.2Q','8.3Q','8.4','8.5Q','8.6Q','8.7']},
+  {id:'ch9',label:'§9',full:'§9 Évaluation',refs:['9.1','9.2','9.3']},
+  {id:'ch10',label:'§10',full:'§10 Amélioration',refs:['10.1','10.2','10.3']},
+];
+
+let S = { activeNorms:['9001','14001'], responses:{}, org:'', sector:'', aud:'', date:'', scope:'', curChIdx:0 };
+
+const nd = id => NORMS.find(n => n.id === id);
+const scC = s => s >= 80 ? '#3B6D11' : s >= 60 ? '#854F0B' : '#A32D2D';
+
+function activeReqs() { return REQS.filter(r => r.norms.some(n => S.activeNorms.includes(n))); }
+
+function initUI() {
+  document.getElementById('f-date').value = new Date().toISOString().split('T')[0];
+  const chips = document.getElementById('norm-toggles');
+  const picker = document.getElementById('norm-picker');
+  NORMS.forEach(n => {
+    const on = S.activeNorms.includes(n.id);
+    chips.innerHTML += `<div class="norm-chip ${on?'on':'off'}" id="chip-${n.id}" style="color:${n.color}" onclick="toggleNorm('${n.id}')">
+      <div class="norm-dot" style="background:${n.color}"></div>${n.code}
+    </div>`;
+    const cnt = REQS.filter(r => r.norms.includes(n.id)).length;
+    picker.innerHTML += `<div class="np-card ${on?'active':''}" id="pick-${n.id}" onclick="toggleNorm('${n.id}')" style="${on?'color:'+n.color:''}">
+      <div class="np-head"><i class="ti ${n.icon}" style="color:${n.color};font-size:15px"></i><span class="np-code" style="color:${n.color}">${n.code}:${n.ver}</span></div>
+      <div class="np-name">${n.name}</div>
+      <span class="np-count" style="background:${n.bg};color:${n.color}">${cnt} exigences</span>
+    </div>`;
+  });
+  updateHlsBox(); updateSb();
+}
+
+function toggleNorm(id) {
+  const idx = S.activeNorms.indexOf(id);
+  if (idx > -1) { if (S.activeNorms.length <= 1) return; S.activeNorms.splice(idx, 1); }
+  else S.activeNorms.push(id);
+  const n = nd(id); const on = S.activeNorms.includes(id);
+  document.getElementById('chip-'+id).className = `norm-chip ${on?'on':'off'}`;
+  const pick = document.getElementById('pick-'+id);
+  pick.className = `np-card ${on?'active':''}`;
+  pick.style.color = on ? n.color : '';
+  updateHlsBox(); updateSb();
+}
+
+function updateHlsBox() {
+  const reqs = activeReqs();
+  const hls = reqs.filter(r => r.hls).length;
+  const spec = reqs.length - hls;
+  const box = document.getElementById('hls-box');
+  box.style.display = 'block';
+  const names = S.activeNorms.map(id => nd(id).code).join(' + ');
+  box.innerHTML = `<b>⚡ Moteur HLS activé — ${names}</b><br>${reqs.length} exigences au total · <b>${hls} communes HLS</b> (évaluées une seule fois) · <b>${spec} spécifiques</b> par norme<br>Gain estimé : ~${Math.round(hls/reqs.length*70)}% d'effort économisé vs audits séparés`;
+}
+
+function updateSb() {
+  const org = document.getElementById('f-org') ? document.getElementById('f-org').value : S.org;
+  const sector = document.getElementById('f-sector') ? document.getElementById('f-sector').options[document.getElementById('f-sector').selectedIndex]?.text : S.sector;
+  S.org = org;
+  if (org) { const i = org.split(' ').map(w=>w[0]).join('').slice(0,2).toUpperCase(); document.getElementById('sb-avatar').textContent = i; }
+  document.getElementById('sb-org-name').textContent = org || 'Aucun organisme';
+  document.getElementById('sb-org-sector').textContent = sector && sector !== '— Sélectionner —' ? sector : 'Secteur non défini';
+  const reqs = activeReqs(); let done = 0;
+  reqs.forEach(r => { if (S.responses[r.ref] && S.responses[r.ref].status) done++; });
+  const pct = reqs.length ? Math.round(done/reqs.length*100) : 0;
+  document.getElementById('nav-badge').textContent = pct + '%';
+  document.getElementById('foot-pct').textContent = pct + '%';
+  document.getElementById('foot-bar').style.width = pct + '%';
+  const hls = reqs.filter(r=>r.hls).length;
+  document.getElementById('sb-stats').innerHTML = `
+    <div class="sb-stat"><span>Exigences actives</span><span>${reqs.length}</span></div>
+    <div class="sb-stat"><span>Communes HLS</span><span>${hls}</span></div>
+    <div class="sb-stat"><span>Spécifiques</span><span>${reqs.length-hls}</span></div>
+    <div class="sb-stat"><span>Évaluées</span><span style="color:var(--blue)">${done}</span></div>`;
+}
+
+function startAudit() {
+  if (!document.getElementById('f-org').value || !document.getElementById('f-sector').value) { alert('Veuillez renseigner le nom de l\'organisme et le secteur.'); return; }
+  S.org = document.getElementById('f-org').value;
+  S.sector = document.getElementById('f-sector').options[document.getElementById('f-sector').selectedIndex].text;
+  S.aud = document.getElementById('f-aud').value;
+  S.date = document.getElementById('f-date').value;
+  S.scope = document.getElementById('f-scope').value;
+  S.curChIdx = 0;
+  buildChTabs(); renderReqs(0); buildProgSteps();
+  goScreen('audit', document.querySelectorAll('.nav-item')[1]);
+}
+
+function visibleChapters() {
+  return CHAPTERS.filter(ch => ch.refs.some(ref => { const r = REQS.find(x=>x.ref===ref); return r && r.norms.some(n=>S.activeNorms.includes(n)); }));
+}
+
+function buildProgSteps() {
+  const chs = visibleChapters();
+  document.getElementById('prog-steps').innerHTML = chs.map((c,i) => `<div class="ps ${i<S.curChIdx?'done':i===S.curChIdx?'cur':''}"></div>`).join('');
+}
+
+function buildChTabs() {
+  const chs = visibleChapters();
+  document.getElementById('ch-tabs').innerHTML = chs.map((ch,i) => `<button class="ch-tab ${i===S.curChIdx?'active':isChDone(ch)?'done':''}" onclick="jumpCh(${i})">${ch.label}</button>`).join('');
+}
+
+function isChDone(ch) {
+  const reqs = ch.refs.map(ref=>REQS.find(r=>r.ref===ref)).filter(r=>r&&r.norms.some(n=>S.activeNorms.includes(n)));
+  return reqs.length > 0 && reqs.every(r => S.responses[r.ref] && S.responses[r.ref].status);
+}
+
+function jumpCh(idx) { S.curChIdx = idx; renderReqs(idx); buildProgSteps(); buildChTabs(); }
+function prevCh() { if (S.curChIdx > 0) { S.curChIdx--; renderReqs(S.curChIdx); buildProgSteps(); buildChTabs(); } }
+function nextCh() {
+  const chs = visibleChapters();
+  if (S.curChIdx < chs.length-1) { S.curChIdx++; renderReqs(S.curChIdx); buildProgSteps(); buildChTabs(); }
+  else { buildDash(); goScreen('dash', document.querySelectorAll('.nav-item')[2]); }
+}
+
+function renderReqs(idx) {
+  const chs = visibleChapters(); const ch = chs[idx];
+  const reqs = ch.refs.map(ref=>REQS.find(r=>r.ref===ref)).filter(r=>r&&r.norms.some(n=>S.activeNorms.includes(n)));
+  document.getElementById('aud-title').textContent = `Audit — ${ch.full}`;
+  document.getElementById('aud-sub').textContent = `Chapitre ${idx+1}/${chs.length} · ${reqs.length} exigence(s)`;
+  let html = '';
+  reqs.forEach(req => {
+    if (!S.responses[req.ref]) S.responses[req.ref] = {status:'',notes:''};
+    const r = S.responses[req.ref];
+    const cls = r.status==='NC'?'nc':r.status==='C'?'ok':r.status==='PC'?'pc':'';
+    const badges = req.norms.filter(n=>S.activeNorms.includes(n)).map(n=>{ const d=nd(n); return `<span class="nbadge" style="background:${d.bg};color:${d.color}">${d.code}</span>`; }).join('');
+    const hlsTag = req.hls ? '<span class="hls-badge">HLS commun</span>' : '';
+    const proofChips = req.preuves.map(p=>`<span class="proof-chip"><i class="ti ti-file" style="font-size:11px"></i>${p}</span>`).join('');
+    const rid = req.ref.replace(/\./g,'_').replace(/-/g,'_');
+    html += `<div class="req-card ${cls}" id="rc-${rid}">
+      <div class="req-top">
+        <div class="req-title">${req.ref} — ${req.title}</div>
+        <span class="req-ref">${req.ref}</span>
+      </div>
+      <div class="norm-badges">${badges}${hlsTag}</div>
+      <div class="req-exig">${req.exigence}</div>
+      <div class="req-q"><i class="ti ti-message-question" style="flex-shrink:0;font-size:14px"></i><span>${req.q}</span></div>
+      <div class="proof-section"><div class="proof-label">Preuves attendues</div><div class="proof-chips">${proofChips}</div></div>
+      <div class="status-row">
+        <button class="sp sp-c${r.status==='C'?' sel':''}" onclick="setSt('${req.ref}','C',this)"><i class="ti ti-check"></i>Conforme</button>
+        <button class="sp sp-pc${r.status==='PC'?' sel':''}" onclick="setSt('${req.ref}','PC',this)"><i class="ti ti-alert-triangle"></i>Part. conforme</button>
+        <button class="sp sp-nc${r.status==='NC'?' sel':''}" onclick="setSt('${req.ref}','NC',this)"><i class="ti ti-x"></i>Non conforme</button>
+        <button class="sp sp-na${r.status==='NA'?' sel':''}" onclick="setSt('${req.ref}','NA',this)">N/A</button>
+      </div>
+      <div class="req-note"><textarea placeholder="Constats de l'auditeur — preuves examinées, références documentaires (n°, version, date), constats factuels…" onchange="saveNote('${req.ref}',this.value)">${r.notes}</textarea></div>
+    </div>`;
+  });
+  document.getElementById('audit-reqs').innerHTML = html;
+  updateSb();
+}
+
+function setSt(ref, st, btn) {
+  S.responses[ref].status = st;
+  const row = btn.closest('.status-row');
+  row.querySelectorAll('.sp').forEach(p => p.classList.remove('sel'));
+  btn.classList.add('sel');
+  const card = btn.closest('.req-card');
+  card.className = 'req-card' + (st==='NC'?' nc':st==='C'?' ok':st==='PC'?' pc':'');
+  buildChTabs(); updateSb();
+}
+
+function saveNote(ref, val) { S.responses[ref].notes = val; }
+
+function calcStats() {
+  const reqs = activeReqs();
+  let total=0, conf=0, pc=0, nc=0, na=0;
+  const normS = {}; S.activeNorms.forEach(n => normS[n]={t:0,c:0});
+  const chS = {};
+  CHAPTERS.forEach(ch => {
+    let ct=0, cc=0;
+    ch.refs.forEach(ref => {
+      const req = REQS.find(r=>r.ref===ref);
+      if (!req || !req.norms.some(n=>S.activeNorms.includes(n))) return;
+      const resp = S.responses[ref]; const st = resp ? resp.status : '';
+      if (st==='NA') { na++; return; }
+      total++; ct++;
+      if (st==='C') { conf++; cc++; req.norms.filter(n=>S.activeNorms.includes(n)).forEach(n=>{normS[n].t++;normS[n].c++;}); }
+      else if (st==='PC') { pc++; cc+=0.5; req.norms.filter(n=>S.activeNorms.includes(n)).forEach(n=>{normS[n].t++;normS[n].c+=0.5;}); }
+      else if (st==='NC') { nc++; req.norms.filter(n=>S.activeNorms.includes(n)).forEach(n=>{normS[n].t++;}); }
+      else { req.norms.filter(n=>S.activeNorms.includes(n)).forEach(n=>{normS[n].t++;}); }
+    });
+    chS[ch.id] = ct > 0 ? Math.round(cc/ct*100) : null;
+  });
+  const score = total > 0 ? Math.round((conf+pc*0.5)/total*100) : 0;
+  const normPcts = {}; S.activeNorms.forEach(n => normPcts[n] = normS[n].t > 0 ? Math.round(normS[n].c/normS[n].t*100) : 0);
+  return {total, conf, pc, nc, na, score, normPcts, chS};
+}
+
+function buildDash() {
+  const st = calcStats();
+  const chs = visibleChapters();
+  let ncHtml='', obsHtml='';
+  activeReqs().forEach(req => {
+    const r = S.responses[req.ref]; if (!r || !r.status) return;
+    const nBadges = req.norms.filter(n=>S.activeNorms.includes(n)).map(n=>{ const d=nd(n); return `<span class="nbadge" style="background:${d.bg};color:${d.color}">${d.code}</span>`; }).join('');
+    if (r.status==='NC') ncHtml += `<div class="fi fi-nc"><div class="fi-dot" style="background:#E24B4A"></div><span class="fi-ref" style="background:#F7C1C1;color:#A32D2D">NC</span><div class="fi-text"><b>${req.ref}</b> — ${req.title}${r.notes?`<div class="fi-sub">${r.notes.slice(0,90)}${r.notes.length>90?'…':''}</div>`:''}<div class="fi-norms">${nBadges}</div></div></div>`;
+    if (r.status==='PC') obsHtml += `<div class="fi fi-pc"><div class="fi-dot" style="background:#EF9F27"></div><span class="fi-ref" style="background:#FAC775;color:#854F0B">OBS</span><div class="fi-text"><b>${req.ref}</b> — ${req.title}${r.notes?`<div class="fi-sub">${r.notes.slice(0,90)}${r.notes.length>90?'…':''}</div>`:''}<div class="fi-norms">${nBadges}</div></div></div>`;
+  });
+  const normCards = S.activeNorms.map(nid => {
+    const n=nd(nid); const pct=st.normPcts[nid]; const col=scC(pct);
+    return `<div class="nsc"><div class="nsc-head"><span class="nsc-code" style="color:${n.color}">${n.code}:${n.ver}</span><span class="nsc-pct" style="color:${col}">${pct}%</span></div><div class="nsc-bar"><div class="nsc-fill" style="width:${pct}%;background:${col}"></div></div><div class="nsc-verdict" style="color:${col}">${pct>=80?'Recommandation certification':pct>=60?'Certification conditionnelle':'Non certifiable'}</div></div>`;
+  }).join('');
+  const chRows = chs.map(ch => {
+    const sc=st.chS[ch.id]; const col=sc!==null?scC(sc):'#888';
+    return `<div class="ch-row"><span style="font-size:11px;min-width:70px;color:var(--text3)">${ch.full}</span><div class="ch-bar-w"><div class="ch-bar-f" style="width:${sc||0}%;background:${col}"></div></div><span class="ch-pct" style="color:${col}">${sc!==null?sc+'%':'—'}</span></div>`;
+  }).join('');
+  document.getElementById('dash-content').innerHTML = `
+    <div class="kpi-grid">
+      <div class="kpi"><div class="kpi-val" style="color:${scC(st.score)}">${st.score}%</div><div class="kpi-lbl">Score global SMI</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:#3B6D11">${st.conf}</div><div class="kpi-lbl">Conformes</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:#854F0B">${st.pc}</div><div class="kpi-lbl">Observations</div></div>
+      <div class="kpi"><div class="kpi-val" style="color:#A32D2D">${st.nc}</div><div class="kpi-lbl">Non-conformités</div></div>
+    </div>
+    <div class="norm-scores">${normCards}</div>
+    <div class="two-col">
+      <div class="dash-card"><div class="dash-card-title" style="color:#A32D2D"><i class="ti ti-x"></i>Non-conformités (${st.nc})</div>${ncHtml||'<div style="font-size:11px;color:var(--text3)">Aucune NC relevée.</div>'}</div>
+      <div class="dash-card"><div class="dash-card-title" style="color:#854F0B"><i class="ti ti-alert-triangle"></i>Observations (${st.pc})</div>${obsHtml||'<div style="font-size:11px;color:var(--text3)">Aucune observation.</div>'}</div>
+    </div>
+    <div class="dash-card"><div class="dash-card-title"><i class="ti ti-chart-bar"></i>Score par chapitre</div>${chRows}</div>`;
+}
+
+function buildReport() {
+  buildDash();
+  const st = calcStats(); const sc = st.score; const col = scC(sc);
+  const verdict = sc>=80?'RECOMMANDATION DE CERTIFICATION / MAINTIEN':sc>=60?'CERTIFICATION CONDITIONNELLE — Actions correctives majeures requises':'CERTIFICATION NON RECOMMANDÉE — Audit de suivi nécessaire';
+  const vcls = sc>=80?'v-ok':sc>=60?'v-warn':'v-fail';
+  const dateStr = S.date ? new Date(S.date).toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'}) : new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'});
+  const normsStr = S.activeNorms.map(id=>`${nd(id).code}:${nd(id).ver}`).join(' + ');
+  const chs = visibleChapters();
+  let ncSection='', okSection='';
+  activeReqs().forEach(req => {
+    const r = S.responses[req.ref]; if (!r || !r.status) return;
+    const nBadges = req.norms.filter(n=>S.activeNorms.includes(n)).map(n=>{ const d=nd(n); return `<span class="nbadge" style="background:${d.bg};color:${d.color}">${d.code}</span>`; }).join(' ');
+    if (r.status==='NC'||r.status==='PC') {
+      const isNC = r.status==='NC';
+      ncSection += `<div class="fi ${isNC?'fi-nc':'fi-pc'}" style="margin-bottom:8px"><div class="fi-dot" style="background:${isNC?'#E24B4A':'#EF9F27'}"></div><span class="fi-ref" style="background:${isNC?'#F7C1C1':'#FAC775'};color:${isNC?'#A32D2D':'#854F0B'}">${isNC?'NC':'OBS'}</span><div style="flex:1"><div style="font-size:12px;font-weight:500">${req.ref} — ${req.title}</div><div style="font-size:10px;margin:3px 0">${nBadges}</div><div style="font-size:11px;color:var(--text3)"><b>Constat :</b> ${r.notes||'Non renseigné'}</div></div></div>`;
+    }
+    if (r.status==='C'&&r.notes) okSection += `<div class="fi fi-ok"><div class="fi-dot" style="background:#639922"></div><span class="fi-ref" style="background:#C0DD97;color:#3B6D11">OK</span><div class="fi-text"><b>${req.ref}</b> — ${req.title}</div></div>`;
+  });
+  const normScoreCards = S.activeNorms.map(nid=>{ const n=nd(nid);const pct=st.normPcts[nid];const col2=scC(pct); return `<div style="flex:1;background:var(--bg3);border-radius:8px;padding:12px;text-align:center"><div style="font-size:10px;font-weight:600;color:${n.color};margin-bottom:4px">${n.code}:${n.ver}</div><div style="font-size:22px;font-weight:700;color:${col2}">${pct}%</div><div style="font-size:10px;color:var(--text3)">${n.name}</div></div>`; }).join('');
+  const chRows = chs.map(ch=>{ const sc2=st.chS[ch.id];const col2=sc2!==null?scC(sc2):'#888'; return `<div class="ch-row"><span style="font-size:11px;min-width:90px;color:var(--text3)">${ch.full}</span><div class="ch-bar-w"><div class="ch-bar-f" style="width:${sc2||0}%;background:${col2}"></div></div><span class="ch-pct" style="color:${col2}">${sc2!==null?sc2+'%':'—'}</span></div>`; }).join('');
+  document.getElementById('report-content').innerHTML = `
+    <div class="report-header">
+      <div class="report-icon"><i class="ti ti-shield-check" style="color:#fff;font-size:20px"></i></div>
+      <div class="report-meta">
+        <div style="font-size:10px;color:var(--text3);margin-bottom:2px">Rapport d'audit SMI · ${normsStr}</div>
+        <div style="font-size:16px;font-weight:600;letter-spacing:-0.3px">${S.org||'Organisme'}</div>
+        <div style="font-size:11px;color:var(--text3)">${dateStr} · ${S.aud||'Auditeur non renseigné'}</div>
+      </div>
+      <div style="text-align:right"><div class="report-score" style="color:${col}">${sc}%</div><div style="font-size:10px;color:${col}">${sc>=80?'Certifiable':sc>=60?'Conditionnel':'Non certifiable'}</div></div>
+    </div>
+    <div class="rep-sec"><div class="rep-sec-title">1. Informations générales</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div><span style="color:var(--text3)">Organisme :</span> ${S.org||'—'}</div><div><span style="color:var(--text3)">Référentiels :</span> ${normsStr}</div>
+        <div><span style="color:var(--text3)">Date :</span> ${dateStr}</div><div><span style="color:var(--text3)">Auditeur :</span> ${S.aud||'—'}</div>
+        <div style="grid-column:1/-1"><span style="color:var(--text3)">Domaine d'application :</span> ${S.scope||'—'}</div>
+      </div>
+    </div>
+    <div class="rep-sec"><div class="rep-sec-title">2. Résumé exécutif</div>
+      <div class="verdict ${vcls}">${verdict}</div>
+      <div style="display:flex;gap:8px">${normScoreCards}</div>
+    </div>
+    <div class="rep-sec"><div class="rep-sec-title">3. Constats par exigence</div>
+      ${ncSection||'<div style="font-size:12px;color:var(--text3)">Aucune non-conformité ni observation relevée.</div>'}
+    </div>
+    ${okSection?`<div class="rep-sec"><div class="rep-sec-title">4. Points forts identifiés</div>${okSection}</div>`:''}
+    <div class="rep-sec"><div class="rep-sec-title">${okSection?'5':'4'}. Scores par chapitre</div>${chRows}</div>
+    <div class="rep-sec"><div class="rep-sec-title">${okSection?'6':'5'}. Signature</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">
+        <div><span style="color:var(--text3)">Auditeur :</span> ${S.aud||'—'}</div><div><span style="color:var(--text3)">Date du rapport :</span> ${new Date().toLocaleDateString('fr-FR',{day:'2-digit',month:'long',year:'numeric'})}</div>
+        <div><span style="color:var(--text3)">Référentiels :</span> ${normsStr}</div><div><span style="color:var(--text3)">Organisme accrédité :</span> ___________</div>
+      </div>
+    </div>`;
+  goScreen('report', document.querySelectorAll('.nav-item')[3]);
+}
+
+function copyReport() { navigator.clipboard.writeText(document.getElementById('report-content').innerText).then(()=>alert('Rapport copié dans le presse-papiers.')).catch(()=>alert('Copiez manuellement le rapport affiché.')); }
+function printReport() { window.print(); }
+
+function goScreen(id, btn) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const labels = {setup:'Configuration', audit:'Audit', dash:'Dashboard', report:'Rapport SMI'};
+  document.getElementById('bc').innerHTML = `AuditPro · <b>${labels[id]}</b>`;
+  if (id==='dash') buildDash();
+}
+
+initUI();
+</script>
+</body>
+</html>
